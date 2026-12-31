@@ -1,15 +1,16 @@
-import type { IncomingMessage, ServerResponse } from 'node:http';
-
-export default function handler(_req: IncomingMessage, res: ServerResponse) {
-  res.statusCode = 200;
-  res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.setHeader('Cache-Control', 'no-store');
-  res.end(
-    JSON.stringify({
+export function GET() {
+  return Response.json(
+    {
       ok: true,
       service: 'cash-cow-free-edition',
       vipAccess: false,
       timestamp: new Date().toISOString(),
-    })
+    },
+    {
+      status: 200,
+      headers: {
+        'Cache-Control': 'no-store',
+      },
+    }
   );
 }

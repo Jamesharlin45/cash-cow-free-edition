@@ -21,7 +21,9 @@
     }
   ],
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/$1" },
-    { "source": "/((?!assets/|api/|logo\\.jpg|favicon\\.ico).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!api/|assets/|logo\\.jpg|favicon\\.ico).*)",
+      "destination": "/index.html"
+    }
   ]
 }
