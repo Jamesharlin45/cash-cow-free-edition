@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Clock, Search, Server, ShieldCheck, Sparkles, Target } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { Clock, Database, Radio, RefreshCw, Search, ShieldCheck, Sparkles, Target } from 'lucide-react';
 import type {
   MatchTip,
   NotificationPrefs,
-  ServerTipsResponse,
+  RealtimeState,
   TabId,
   ToastMessage,
   UserProfile,
+  VercelEnvStatus,
   VipCategory,
 } from './types';
 import { buildDateStrip, getEatDateId } from './utils/dates';
@@ -26,6 +28,11 @@ import {
   saveProfile,
   saveStatusOverrides,
 } from './utils/storage';
+import {
+  fetchMatchesFromSupabase,
+  resolveSupabaseRuntime,
+  subscribeMatchesRealtime,
+} from './lib/supabase';
 import { SplashScreen } from './components/SplashScreen';
 import { Header } from './components/Header';
 import { DateStrip } from './components/DateStrip';
@@ -52,10 +59,13 @@ export function App() {
   const [activeTab, setActiveTab] = useState<TabId>('free');
   const [vipRoom, setVipRoom] = useState<'all' | VipCategory>('all');
   const [selectedDateId, setSelectedDateId] = useState<string>(() => getEatDateId(0));
-  const [serverMatches, setServerMatches] = useState<MatchTip[]>([]);
+  const [dbMatches, setDbMatches] = useState<MatchTip[]>([]);
   const [matches, setMatches] = useState<MatchTip[]>(() => mergeServerAndLocalMatches([]));
   const [isSyncing, setIsSyncing] = useState(false);
-  const [serverStatus, setServerStatus] = useState<'syncing' | 'live' | 'fallback'>('syncing');
+  const [isRunningProviderSync, setIsRunningProviderSync] = useState(false);
+  const [realtimeState, setRealtimeState] = useState<RealtimeState>('connecting');
+  const [envStatus, setEnvStatus] = useState<VercelEnvStatus | null>(null);
+  const [dbError, setDbError] = useState<string | null>(null);
   const [followedIds, setFollowedIds] = useState<string[]>(() => loadFollowedIds());
   const [profile, setProfile] = useState<UserProfile>(() => loadProfile());
   const [prefs, setPrefs] = useState<NotificationPrefs>(() => loadNotificationPrefs());
@@ -64,85 +74,149 @@ export function App() {
   const [managerOpen, setManagerOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
+  const supabaseRef = useRef<SupabaseClient | null>(null);
+  const dbMatchesRef = useRef<MatchTip[]>([]);
+  dbMatchesRef.current = dbMatches;
+
   const dates = useMemo(() => buildDateStrip(4, 3), []);
 
   const notify = useCallback((message: string, type: ToastMessage['type'] = 'info') => {
     setToast({ id: String(Date.now()), message, type });
   }, []);
 
-  const fetchFromServer = useCallback(
-    async (announce = false) => {
-      setIsSyncing(true);
-      try {
-        const res = await fetch('/api/tips', {
-          method: 'GET',
-          headers: { Accept: 'application/json' },
-          cache: 'no-store',
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const contentType = res.headers.get('content-type') || '';
-        if (!contentType.includes('application/json')) {
-          throw new Error('Non-JSON response');
-        }
-        const payload = (await res.json()) as ServerTipsResponse;
-        if (payload && payload.ok && Array.isArray(payload.matches)) {
-          const unlocked = payload.matches.map((m) => ({ ...m, locked: false as const }));
-          setServerMatches(unlocked);
-          setMatches(mergeServerAndLocalMatches(unlocked));
-          setServerStatus('live');
-          if (announce) {
-            notify(`Synced ${unlocked.length} unlocked tips from server.`, 'success');
-          }
-          return;
-        }
-        throw new Error('Unexpected payload');
-      } catch {
-        setServerStatus('fallback');
-        setMatches(mergeServerAndLocalMatches([]));
-        if (announce) {
-          notify('Loaded local tips feed (API offline in static preview).', 'info');
-        }
-      } finally {
-        setIsSyncing(false);
-      }
-    },
-    [notify]
-  );
+  const applyDatabaseMatches = useCallback((rows: MatchTip[]) => {
+    setDbMatches(rows);
+    setMatches(mergeServerAndLocalMatches(rows));
+  }, []);
 
+  // Connect directly to user's Supabase instance (via Vercel env vars) + Realtime subscription
   useEffect(() => {
     let cancelled = false;
+    let cleanupRealtime: (() => void) | null = null;
+
     (async () => {
       try {
-        const res = await fetch('/api/tips', {
-          method: 'GET',
-          headers: { Accept: 'application/json' },
-          cache: 'no-store',
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const contentType = res.headers.get('content-type') || '';
-        if (!contentType.includes('application/json')) throw new Error('Non-JSON response');
-        const payload = (await res.json()) as ServerTipsResponse;
-        if (!cancelled && payload && payload.ok && Array.isArray(payload.matches)) {
-          const unlocked = payload.matches.map((m) => ({ ...m, locked: false as const }));
-          setServerMatches(unlocked);
-          setMatches(mergeServerAndLocalMatches(unlocked));
-          setServerStatus('live');
+        const { client, envStatus: status } = await resolveSupabaseRuntime();
+        if (cancelled) return;
+        setEnvStatus(status);
+
+        if (!client) {
+          setRealtimeState('unconfigured');
+          setMatches(mergeServerAndLocalMatches([]));
           return;
         }
-        throw new Error('Unexpected payload');
+
+        supabaseRef.current = client;
+
+        try {
+          const rows = await fetchMatchesFromSupabase(client);
+          if (cancelled) return;
+          setDbError(null);
+          applyDatabaseMatches(rows);
+          setRealtimeState('connected');
+        } catch (err) {
+          if (cancelled) return;
+          setDbError(err instanceof Error ? err.message : 'Supabase query error');
+          setRealtimeState('error');
+        }
+
+        cleanupRealtime = subscribeMatchesRealtime(client, {
+          onUpsert: (incoming) => {
+            if (cancelled) return;
+            const prev = dbMatchesRef.current;
+            const next = [incoming, ...prev.filter((m) => m.id !== incoming.id)];
+            applyDatabaseMatches(next);
+          },
+          onDelete: (deletedId) => {
+            if (cancelled) return;
+            const next = dbMatchesRef.current.filter((m) => m.id !== deletedId);
+            applyDatabaseMatches(next);
+          },
+          onStatus: (subStatus) => {
+            if (cancelled) return;
+            if (subStatus === 'SUBSCRIBED') {
+              setRealtimeState('realtime');
+            }
+          },
+        });
       } catch {
         if (!cancelled) {
-          setServerStatus('fallback');
-          setMatches(mergeServerAndLocalMatches([]));
+          setRealtimeState('error');
         }
       }
     })();
+
     return () => {
       cancelled = true;
+      if (cleanupRealtime) cleanupRealtime();
     };
-  }, []);
+  }, [applyDatabaseMatches]);
 
-  // Date badge counts match the active feed (Free vs VIP)
+  const handleRefreshDatabase = useCallback(async () => {
+    setIsSyncing(true);
+    try {
+      const client = supabaseRef.current;
+      if (client) {
+        const rows = await fetchMatchesFromSupabase(client);
+        setDbError(null);
+        applyDatabaseMatches(rows);
+        notify(
+          rows.length > 0
+            ? `Refreshed ${rows.length} live matches from your Supabase database.`
+            : 'Connected to Supabase (matches table is empty — click Sync API to populate).',
+          'success'
+        );
+      } else {
+        const { client: retryClient, envStatus: latestEnv } = await resolveSupabaseRuntime();
+        setEnvStatus(latestEnv);
+        if (retryClient) {
+          supabaseRef.current = retryClient;
+          const rows = await fetchMatchesFromSupabase(retryClient);
+          applyDatabaseMatches(rows);
+          setRealtimeState('connected');
+          notify(`Connected to Supabase (${rows.length} matches).`, 'success');
+        } else {
+          notify('Add SUPABASE_URL & SUPABASE_ANON_KEY in Vercel to query your database.', 'info');
+        }
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to refresh from Supabase';
+      setDbError(msg);
+      notify(msg, 'warning');
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [applyDatabaseMatches, notify]);
+
+  const handleTriggerSyncWorker = useCallback(async () => {
+    setIsRunningProviderSync(true);
+    try {
+      const res = await fetch('/api/sync-matches', { method: 'POST' });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        upsertedCount?: number;
+        provider?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.ok) {
+        notify(data.error || `Sync failed (HTTP ${res.status})`, 'warning');
+        return;
+      }
+      notify(
+        `Synced ${data.upsertedCount ?? 0} fixtures from ${data.provider || 'provider'} into Supabase.`,
+        'success'
+      );
+      if (supabaseRef.current) {
+        const rows = await fetchMatchesFromSupabase(supabaseRef.current);
+        applyDatabaseMatches(rows);
+      }
+    } catch {
+      notify('Could not reach /api/sync-matches endpoint.', 'warning');
+    } finally {
+      setIsRunningProviderSync(false);
+    }
+  }, [applyDatabaseMatches, notify]);
+
   const matchCountsByDate = useMemo(() => {
     const counts: Record<string, number> = {};
     const targetType = activeTab === 'vip' ? 'vip' : 'free';
@@ -153,7 +227,6 @@ export function App() {
     return counts;
   }, [matches, activeTab]);
 
-  // VIP room counts for selected date
   const vipRoomCounts = useMemo(() => {
     const dayVip = matches.filter((m) => m.type === 'vip' && m.dateId === selectedDateId);
     return {
@@ -214,12 +287,12 @@ export function App() {
     (match: MatchTip) => {
       const nextCustom = [{ ...match, locked: false as const }, ...loadCustomMatches()];
       saveCustomMatches(nextCustom);
-      setMatches(mergeServerAndLocalMatches(serverMatches));
+      setMatches(mergeServerAndLocalMatches(dbMatches));
       setSelectedDateId(match.dateId);
       setActiveTab(match.type);
       notify(`Published unlocked ${match.type.toUpperCase()} tip: ${match.homeTeam} vs ${match.awayTeam}`, 'success');
     },
-    [serverMatches, notify]
+    [dbMatches, notify]
   );
 
   const handleCycleStatus = useCallback(
@@ -231,10 +304,10 @@ export function App() {
       const overrides = loadStatusOverrides();
       overrides[id] = nextStatus;
       saveStatusOverrides(overrides);
-      setMatches(mergeServerAndLocalMatches(serverMatches));
+      setMatches(mergeServerAndLocalMatches(dbMatches));
       notify(`Status updated to ${nextStatus.toUpperCase()}.`, 'info');
     },
-    [matches, serverMatches, notify]
+    [matches, dbMatches, notify]
   );
 
   const handleDeleteMatch = useCallback(
@@ -243,16 +316,16 @@ export function App() {
       saveCustomMatches(custom);
       const hidden = Array.from(new Set([...loadHiddenIds(), id]));
       saveHiddenIds(hidden);
-      setMatches(mergeServerAndLocalMatches(serverMatches));
+      setMatches(mergeServerAndLocalMatches(dbMatches));
       notify('Tip removed.', 'info');
     },
-    [serverMatches, notify]
+    [dbMatches, notify]
   );
 
   const handleResetDefaults = useCallback(() => {
     clearLocalTipEdits();
-    void fetchFromServer(true);
-  }, [fetchFromServer]);
+    void handleRefreshDatabase();
+  }, [handleRefreshDatabase]);
 
   const handleUpdateProfile = useCallback((next: UserProfile) => {
     setProfile(next);
@@ -268,6 +341,10 @@ export function App() {
     return <SplashScreen onFinish={() => setShowSplash(false)} />;
   }
 
+  const canRunSyncWorker = Boolean(
+    envStatus?.SUPABASE_URL && envStatus?.SUPABASE_SERVICE_ROLE_KEY && envStatus?.FOOTBALL_API_KEY
+  );
+
   return (
     <div className="app-backdrop">
       <div className="app-shell">
@@ -279,7 +356,7 @@ export function App() {
           profile={profile}
           followedCount={followedIds.length}
           isSyncing={isSyncing}
-          onRefreshServer={() => void fetchFromServer(true)}
+          onRefreshServer={() => void handleRefreshDatabase()}
           onOpenManager={() => setManagerOpen(true)}
         />
 
@@ -295,18 +372,40 @@ export function App() {
         <main className="app-main">
           {(activeTab === 'free' || activeTab === 'vip') && (
             <>
-              <div className="server-sync-bar">
+              <div className="server-sync-bar" id="supabase-status-bar">
                 <span className="server-sync-left">
-                  <Server size={12} color={serverStatus === 'live' ? '#34d399' : '#f5c400'} />
+                  {realtimeState === 'realtime' ? (
+                    <Radio size={12} color="#34d399" />
+                  ) : (
+                    <Database size={12} color={realtimeState === 'connected' ? '#34d399' : '#f5c400'} />
+                  )}
                   <span>
-                    {serverStatus === 'live'
-                      ? 'Loaded directly from /api/tips'
-                      : serverStatus === 'syncing'
-                        ? 'Syncing tips from server...'
-                        : 'Local tips loaded (API ready on Vercel)'}
+                    {realtimeState === 'realtime'
+                      ? `Supabase Realtime Live (${dbMatches.length})`
+                      : realtimeState === 'connected'
+                        ? `Supabase Connected (${dbMatches.length})`
+                        : realtimeState === 'connecting'
+                          ? 'Connecting to Supabase...'
+                          : realtimeState === 'error'
+                            ? dbError || 'Supabase query error'
+                            : 'Awaiting SUPABASE_URL / ANON_KEY'}
                   </span>
                 </span>
-                <span className="unlocked-pill">No Locked Tiers</span>
+
+                {canRunSyncWorker ? (
+                  <button
+                    id="sync-provider-btn"
+                    type="button"
+                    className="sync-mini-btn"
+                    disabled={isRunningProviderSync}
+                    onClick={() => void handleTriggerSyncWorker()}
+                  >
+                    <RefreshCw size={10} className={isRunningProviderSync ? 'spin-icon' : ''} />
+                    <span>{isRunningProviderSync ? 'Syncing...' : 'Sync API'}</span>
+                  </button>
+                ) : (
+                  <span className="unlocked-pill">No Subscriptions</span>
+                )}
               </div>
 
               {activeTab === 'vip' && (
@@ -432,12 +531,14 @@ export function App() {
               ) : (
                 <EmptyAnalyzer
                   title={`No ${activeTab === 'vip' ? 'VIP' : 'Free'} Tips for This Filter`}
-                  description="Pick another date above, clear your filter, or publish a new tip in Tip Studio."
+                  description="Pick another date above, clear your filter, or sync fixtures from your football data API."
                   onAction={() => {
                     if (searchQuery || marketFilter !== 'All' || vipRoom !== 'all') {
                       setSearchQuery('');
                       setMarketFilter('All');
                       setVipRoom('all');
+                    } else if (canRunSyncWorker) {
+                      void handleTriggerSyncWorker();
                     } else {
                       setManagerOpen(true);
                     }
@@ -445,7 +546,9 @@ export function App() {
                   actionLabel={
                     searchQuery || marketFilter !== 'All' || vipRoom !== 'all'
                       ? 'Clear Filters'
-                      : 'Add Tip'
+                      : canRunSyncWorker
+                        ? 'Sync Matches Now'
+                        : 'Add Tip'
                   }
                 />
               )}
@@ -475,9 +578,9 @@ export function App() {
         </main>
 
         <footer className="app-footer">
-          <p className="footer-title">Cash Cow • Open VIP &amp; Free Tips Edition</p>
+          <p className="footer-title">Cash Cow • Own-Stack Supabase Realtime Edition</p>
           <p className="footer-note">
-            Tips load straight from your Vercel /api/tips server with all closed tiers, coin walls, and locks removed.
+            Direct queries to your Supabase matches table with live Realtime sync and zero subscription gates.
           </p>
         </footer>
 

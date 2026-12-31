@@ -1859,3 +1859,37 @@ button {
   border: 1px solid rgba(244, 63, 94, 0.35);
   color: #fb7185;
 }
+
+.team-crest-sm {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+.sync-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #05070f;
+  background: var(--gold);
+  border: none;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+  transition: background-color 0.2s, opacity 0.2s;
+}
+
+.sync-mini-btn:hover {
+  background: var(--gold-bright);
+}
+
+.sync-mini-btn:disabled {
+  opacity: 0.65;
+}

@@ -42,7 +42,7 @@ export function MatchCard({ match, isFollowed, onToggleFollow }: MatchCardProps)
 
         <div className="match-top-right">
           {isVip && (
-            <span className="unlocked-pill" title="Unlocked directly from server">
+            <span className="unlocked-pill" title="Unlocked — no subscription required">
               <Unlock size={10} />
               <span>Open</span>
             </span>
@@ -63,6 +63,15 @@ export function MatchCard({ match, isFollowed, onToggleFollow }: MatchCardProps)
 
       <div className="match-teams-grid">
         <div className="team-box">
+          {match.homeTeamLogo && (
+            <img
+              src={match.homeTeamLogo}
+              alt=""
+              className="team-crest-sm"
+              loading="lazy"
+              referrerPolicy="no-referrer"
+            />
+          )}
           <span className="team-name">{match.homeTeam}</span>
         </div>
 
@@ -73,6 +82,15 @@ export function MatchCard({ match, isFollowed, onToggleFollow }: MatchCardProps)
         )}
 
         <div className="team-box">
+          {match.awayTeamLogo && (
+            <img
+              src={match.awayTeamLogo}
+              alt=""
+              className="team-crest-sm"
+              loading="lazy"
+              referrerPolicy="no-referrer"
+            />
+          )}
           <span className="team-name">{match.awayTeam}</span>
         </div>
       </div>

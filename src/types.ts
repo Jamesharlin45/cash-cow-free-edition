@@ -5,7 +5,11 @@ export interface MatchTip {
   id: string;
   homeTeam: string;
   awayTeam: string;
+  homeTeamLogo?: string;
+  awayTeamLogo?: string;
   league: string;
+  leagueCountry?: string;
+  leagueLogo?: string;
   dateId: string; // YYYY-MM-DD
   time: string; // HH:mm (24h EAT)
   prediction: string;
@@ -17,7 +21,8 @@ export interface MatchTip {
   analysis: string;
   type: TipType;
   vipCategory?: VipCategory;
-  locked: false; // All tips load unlocked — closed tiers removed
+  source?: string;
+  locked: false; // Open access — zero subscription checks
 }
 
 export interface DateOption {
@@ -54,11 +59,12 @@ export interface ToastMessage {
   type: 'success' | 'info' | 'warning';
 }
 
-export interface ServerTipsResponse {
-  ok: boolean;
-  source: string;
-  vipUnlocked: boolean;
-  updatedAt: string;
-  count: number;
-  matches: MatchTip[];
+export interface VercelEnvStatus {
+  SUPABASE_URL: boolean;
+  SUPABASE_ANON_KEY: boolean;
+  SUPABASE_SERVICE_ROLE_KEY: boolean;
+  FOOTBALL_API_KEY: boolean;
+  FOOTBALL_API_PROVIDER: string;
 }
+
+export type RealtimeState = 'connecting' | 'realtime' | 'connected' | 'unconfigured' | 'error';
