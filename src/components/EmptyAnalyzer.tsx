@@ -1,18 +1,12 @@
 interface EmptyAnalyzerProps {
   title?: string;
   description?: string;
-  onAction?: () => void;
-  actionLabel?: string;
+  codeHint?: string;
 }
 
-export function EmptyAnalyzer({
-  title = 'No Free Tips Listed for This Date',
-  description = 'Select another date above or add a custom free prediction using the Free Tip Manager.',
-  onAction,
-  actionLabel,
-}: EmptyAnalyzerProps) {
+export function EmptyAnalyzer({ title, description, codeHint }: EmptyAnalyzerProps) {
   return (
-    <div className="empty-analyzer">
+    <div className="empty-analyzer" id="empty-predictions-analyzer">
       <div className="radar-wrap" aria-hidden="true">
         <div className="radar-ring-outer" />
         <div className="radar-ring-dashed" />
@@ -20,13 +14,9 @@ export function EmptyAnalyzer({
           <div className="radar-dot" />
         </div>
       </div>
-      <h2 className="empty-title">{title}</h2>
-      <p className="empty-desc">{description}</p>
-      {onAction && actionLabel && (
-        <button type="button" className="secondary-btn" onClick={onAction}>
-          {actionLabel}
-        </button>
-      )}
+      {title && <h2 className="empty-title">{title}</h2>}
+      {description && <p className="empty-desc">{description}</p>}
+      {codeHint && <code className="empty-code-hint">{codeHint}</code>}
     </div>
   );
 }

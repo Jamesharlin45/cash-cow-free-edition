@@ -1,37 +1,37 @@
-# Cash Cow — Own-Stack Supabase Realtime Edition
+# Cash Cow VIP — Pure Read-Only Supabase Realtime Clone
 
-A standalone football predictions web application built with **React 19, TypeScript, Vite, Vanilla CSS, and `@supabase/supabase-js`**, deployed on **Vercel** using **your own Supabase database** and **your own licensed football data API** — with **zero subscription checks or locked VIP tiers**.
+A pixel-faithful, read-only **Cash Cow** football predictions web app deployed on **Vercel** that pulls directly from your own **Supabase `public.matches`** table with **Supabase Realtime** (`INSERT` / `UPDATE` / `DELETE`) — with all VIP rooms unlocked, no login wall, no Admin Panel, no hardcoded seed data, and no desktop/APK restrictions.
 
 - **Live Deployment**: https://cash-cow-free-edition.vercel.app
 - **GitHub Repository**: https://github.com/Jamesharlin45/cash-cow-free-edition
 
 ---
 
-## Architecture
+## Setup (2 Steps)
 
-1. **Supabase Schema & RLS (`supabase/schema.sql`)**
-   - `public.matches` table storing team metadata (`home_team`, `away_team`, team logos, league, country), kickoff date/time, predictions, odds (`odds`, `raw_odds`), and settlement status (`pending`, `live`, `win`, `lose`).
-   - **Row Level Security**: Open `SELECT` policy for `anon` / `authenticated` (no subscription or coin check), write access restricted to `service_role`.
-   - **Supabase Realtime**: `public.matches` added to `supabase_realtime` publication with `REPLICA IDENTITY FULL`.
-2. **Backend Sync Worker (`/api/sync-matches`)**
-   - Fetches yesterday/today/tomorrow fixtures & odds from your licensed football data provider (`api-football` v3 or `football-data` v4) using your own `FOOTBALL_API_KEY`.
-   - Automatically settles finished matches (`win` / `lose`) and upserts normalized rows into `public.matches` using `SUPABASE_SERVICE_ROLE_KEY`.
-   - Scheduled daily via Vercel Cron (`0 6 * * *`) in `vercel.json` and callable on demand via `GET`/`POST /api/sync-matches`.
-3. **Frontend Direct Supabase + Realtime (`src/lib/supabase.ts`)**
-   - Reads `SUPABASE_URL` and `SUPABASE_ANON_KEY` at runtime from `/api/config` (or `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`).
-   - Queries `public.matches` directly and subscribes to `postgres_changes` (`INSERT`, `UPDATE`, `DELETE`) for instant live updates.
+1. **Create the `public.matches` table & Realtime policies**:
+   Run [`supabase/schema.sql`](supabase/schema.sql) once in **Supabase Dashboard → SQL Editor → New Query → Run**.
+2. **Add Vercel Environment Variables** (*already detected on your Vercel project*):
+   - `SUPABASE_URL`
+   - `SUPABASE_ANON_KEY`
+
+Manage matches directly in **Supabase Dashboard → Table Editor → `public.matches`** — every insert, update, or score change streams live into the UI via Supabase Realtime.
 
 ---
 
-## Setup Checklist
+## Columns in `public.matches`
 
-1. **Run SQL Schema**: Copy [supabase/schema.sql](supabase/schema.sql) into **Supabase Dashboard → SQL Editor → New Query → Run**.
-2. **Add Vercel Environment Variables** (*Vercel Project → Settings → Environment Variables*):
-   - `SUPABASE_URL`
-   - `SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `FOOTBALL_API_KEY`
-   - `FOOTBALL_API_PROVIDER` (`api-football` or `football-data`)
-   - *(Optional)* `CRON_SECRET`
-3. **Verify Env Vars**: Visit `https://cash-cow-free-edition.vercel.app/api/health` to confirm all boolean flags are `true`.
-4. **Run First Sync**: Trigger `POST https://cash-cow-free-edition.vercel.app/api/sync-matches` (or click **Sync API** in the app header bar).
+| Column | Example | Notes |
+|---|---|---|
+| `id` | `match-001` | Unique primary key |
+| `home_team` / `away_team` | `Arsenal` / `Chelsea` | Required team names |
+| `home_team_logo` / `away_team_logo` | `https://...` | Optional crest URLs |
+| `league` | `Premier League` | Optional league label |
+| `date` | `2026-12-31` | `YYYY-MM-DD` (EAT / UTC+3) |
+| `time` | `20:00` | `HH:mm` kickoff time |
+| `prediction` | `Over 2.5 Goals` | Tip text |
+| `odds` | `1.75` | Decimal odds |
+| `status` | `pending` / `live` / `win` / `lose` | Settlement badge |
+| `score` | `2 - 1` | Optional live/final score |
+| `type` | `free` / `vip` | Which main tab displays the card |
+| `vip_category` | `safe` / `ht_ft` / `cs` | VIP room (`VIP SAFE`, `HT / FT`, `CS VIP`) |

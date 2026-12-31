@@ -1,27 +1,22 @@
-import { useState } from 'react';
-import { BarChart3, Crown, Flame, PlusCircle, RefreshCw, SlidersHorizontal, User } from 'lucide-react';
-import type { TabId, UserProfile } from '../types';
+import { BarChart3, Crown, Flame, RefreshCw } from 'lucide-react';
+import type { RealtimeState, TabId } from '../types';
 
 interface HeaderProps {
   activeTab: TabId;
   onSelectTab: (tab: TabId) => void;
-  profile: UserProfile;
-  followedCount: number;
-  isSyncing: boolean;
-  onRefreshServer: () => void;
-  onOpenManager: () => void;
+  realtimeState: RealtimeState;
+  isRefreshing: boolean;
+  onRefresh: () => void;
 }
 
 export function Header({
   activeTab,
   onSelectTab,
-  profile,
-  followedCount,
-  isSyncing,
-  onRefreshServer,
-  onOpenManager,
+  realtimeState,
+  isRefreshing,
+  onRefresh,
 }: HeaderProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const isLive = realtimeState === 'realtime' || realtimeState === 'connected';
 
   return (
     <header className="app-header">
@@ -32,7 +27,7 @@ export function Header({
             type="button"
             className="brand-crest-btn"
             onClick={() => onSelectTab('free')}
-            title="Return to Free Tips"
+            title="Cash Cow"
           >
             <img src="/logo.jpg" alt="Cash Cow Crest" />
           </button>
@@ -40,111 +35,30 @@ export function Header({
           <div className="brand-title-wrap">
             <h1 className="brand-title">
               <span>
-                Cash <span className="brand-accent">Cow</span>
+                Cash Cow <span className="brand-accent">VIP</span>
               </span>
-              <span className="edition-tag">Open VIP</span>
+              {isLive && (
+                <span className="live-sync-pill" title="Connected to Supabase Realtime">
+                  <span className="live-dot" aria-hidden="true" />
+                  <span>LIVE</span>
+                </span>
+              )}
             </h1>
-            <span className="brand-sub">Live Server Picks • All Tiers Unlocked</span>
           </div>
         </div>
 
         <div className="header-actions">
           <button
-            id="refresh-server-btn"
+            id="refresh-db-btn"
             type="button"
             className="icon-action-btn"
-            onClick={onRefreshServer}
-            disabled={isSyncing}
-            title="Refresh tips from server"
-            aria-label="Refresh tips from server"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            title="Refresh matches from Supabase"
+            aria-label="Refresh matches from Supabase"
           >
-            <RefreshCw size={16} className={isSyncing ? 'spin-icon' : ''} />
+            <RefreshCw size={16} className={isRefreshing ? 'spin-icon' : ''} />
           </button>
-
-          <button
-            id="open-tip-manager-btn"
-            type="button"
-            className="icon-action-btn"
-            onClick={onOpenManager}
-            title="Manage Tips"
-            aria-label="Manage Tips"
-          >
-            <PlusCircle size={17} />
-          </button>
-
-          <button
-            id="profile-menu-btn"
-            type="button"
-            className="avatar-btn"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            title="Open Account Menu"
-            aria-expanded={menuOpen}
-            aria-label="Open Account Menu"
-          >
-            <span aria-hidden="true">{profile.mascot}</span>
-            <span className="avatar-status-dot" aria-hidden="true" />
-          </button>
-
-          {menuOpen && (
-            <>
-              <div
-                className="dropdown-overlay"
-                onClick={() => setMenuOpen(false)}
-                aria-hidden="true"
-              />
-              <div className="profile-dropdown" role="menu">
-                <div className="dropdown-top-bar" aria-hidden="true" />
-                <div className="dropdown-user">
-                  <span className="dropdown-label">Active Member</span>
-                  <span className="dropdown-name">{profile.username}</span>
-                  <span className="dropdown-email">{profile.email}</span>
-                </div>
-
-                <div className="dropdown-meta-row">
-                  <span className="dropdown-meta-key">VIP Access</span>
-                  <span className="dropdown-meta-val val-free">Unlocked</span>
-                </div>
-
-                <div className="dropdown-meta-row">
-                  <span className="dropdown-meta-key">Closed Tiers</span>
-                  <span className="dropdown-meta-val val-free">Removed</span>
-                </div>
-
-                <div className="dropdown-meta-row">
-                  <span className="dropdown-meta-key">Saved Picks</span>
-                  <span className="dropdown-meta-val val-free">{followedCount} Tips</span>
-                </div>
-
-                <div className="dropdown-actions">
-                  <button
-                    id="dropdown-profile-btn"
-                    type="button"
-                    className="dropdown-btn dropdown-btn-gold"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onSelectTab('profile');
-                    }}
-                  >
-                    <User size={14} />
-                    <span>Profile &amp; Saved Tips</span>
-                  </button>
-
-                  <button
-                    id="dropdown-manage-btn"
-                    type="button"
-                    className="dropdown-btn"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onOpenManager();
-                    }}
-                  >
-                    <SlidersHorizontal size={14} />
-                    <span>Manage Tips</span>
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
         </div>
       </div>
 

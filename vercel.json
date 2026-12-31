@@ -3,12 +3,6 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "crons": [
-    {
-      "path": "/api/sync-matches",
-      "schedule": "0 6 * * *"
-    }
-  ],
   "headers": [
     {
       "source": "/(.*)",

@@ -1,16 +1,11 @@
-import { useState } from 'react';
-import { Bookmark, Check, ChevronDown, ChevronUp, Clock, ShieldCheck, Target, Unlock, X } from 'lucide-react';
+import { Check, Clock, ShieldCheck, Sparkles, Target, X } from 'lucide-react';
 import type { MatchTip } from '../types';
 
 interface MatchCardProps {
   match: MatchTip;
-  isFollowed: boolean;
-  onToggleFollow: (id: string) => void;
 }
 
-export function MatchCard({ match, isFollowed, onToggleFollow }: MatchCardProps) {
-  const [expanded, setExpanded] = useState(false);
-
+export function MatchCard({ match }: MatchCardProps) {
   const isVip = match.type === 'vip';
   const vipCategory = match.vipCategory ?? 'safe';
 
@@ -21,6 +16,16 @@ export function MatchCard({ match, isFollowed, onToggleFollow }: MatchCardProps)
     >
       <div className="match-top">
         <div className="match-meta-left">
+          <span className="match-date-mono">{match.dateId}</span>
+          {isVip ? (
+            <span className="free-pill">🎁 Unlocked</span>
+          ) : (
+            <span className="free-pill">⚡ Free Tip</span>
+          )}
+          {match.league && <span className="match-league">{match.league}</span>}
+        </div>
+
+        <div className="match-top-right">
           {isVip ? (
             <span className={`vip-badge vip-badge-${vipCategory}`}>
               {vipCategory === 'safe' && <ShieldCheck size={11} />}
@@ -28,36 +33,18 @@ export function MatchCard({ match, isFollowed, onToggleFollow }: MatchCardProps)
               {vipCategory === 'cs' && <Target size={11} />}
               <span>
                 {vipCategory === 'safe'
-                  ? 'VIP Safe'
+                  ? 'VIP SAFE'
                   : vipCategory === 'ht_ft'
                     ? 'HT/FT VIP'
                     : 'CS VIP'}
               </span>
             </span>
           ) : (
-            <span className="free-pill">⚡ Free Tip</span>
-          )}
-          <span className="match-league">{match.league}</span>
-        </div>
-
-        <div className="match-top-right">
-          {isVip && (
-            <span className="unlocked-pill" title="Unlocked — no subscription required">
-              <Unlock size={10} />
-              <span>Open</span>
+            <span className="free-pulse-label">
+              <Sparkles size={12} />
+              <span>FREE</span>
             </span>
           )}
-          <button
-            id={`bookmark-${match.id}`}
-            type="button"
-            className={`bookmark-btn ${isFollowed ? 'saved' : ''}`}
-            onClick={() => onToggleFollow(match.id)}
-            title={isFollowed ? 'Remove from Saved Picks' : 'Save Pick'}
-            aria-label={isFollowed ? 'Remove from Saved Picks' : 'Save Pick'}
-            aria-pressed={isFollowed}
-          >
-            <Bookmark size={13} fill={isFollowed ? 'currentColor' : 'none'} />
-          </button>
         </div>
       </div>
 
@@ -99,9 +86,9 @@ export function MatchCard({ match, isFollowed, onToggleFollow }: MatchCardProps)
         <div className="match-pick-row">
           <span className="match-time">{match.time}</span>
           <span className="match-arrow" aria-hidden="true">→</span>
-          <span className="match-prediction" title={`${match.prediction} @${match.odds.toFixed(2)}`}>
+          <span className="match-prediction" title={`${match.prediction}${match.odds > 0 ? ` @${match.odds.toFixed(2)}` : ''}`}>
             {match.prediction}
-            <span className="match-odds">@{match.odds.toFixed(2)}</span>
+            {match.odds > 0 && <span className="match-odds">@{match.odds.toFixed(2)}</span>}
           </span>
         </div>
 
@@ -130,34 +117,6 @@ export function MatchCard({ match, isFollowed, onToggleFollow }: MatchCardProps)
           <span className="status-badge status-pending">Pending</span>
         )}
       </div>
-
-      <button
-        id={`insight-toggle-${match.id}`}
-        type="button"
-        className="match-expand-toggle"
-        onClick={() => setExpanded((prev) => !prev)}
-        aria-expanded={expanded}
-      >
-        <span className="confidence-inline">
-          <span>Confidence {match.confidence}%</span>
-          <span className="confidence-bar" aria-hidden="true">
-            <span className="confidence-fill" style={{ width: `${match.confidence}%` }} />
-          </span>
-        </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          <span>{expanded ? 'Hide Insight' : 'Match Insight'}</span>
-          {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-        </span>
-      </button>
-
-      {expanded && (
-        <div className="match-analysis-box">
-          <strong style={{ color: '#f5c400', fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            {match.market} Analysis
-          </strong>
-          <p style={{ margin: '0.3rem 0 0' }}>{match.analysis}</p>
-        </div>
-      )}
     </article>
   );
 }

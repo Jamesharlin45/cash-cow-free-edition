@@ -13,16 +13,14 @@ export interface MatchTip {
   dateId: string; // YYYY-MM-DD
   time: string; // HH:mm (24h EAT)
   prediction: string;
-  market: '1X2' | 'Goals' | 'BTTS' | 'Double Chance' | 'Corners' | 'HT/FT' | 'Correct Score';
+  market: string;
   odds: number;
-  confidence: number; // 1 - 100
+  confidence: number;
   status: 'pending' | 'live' | 'win' | 'lose';
   score?: string;
-  analysis: string;
+  analysis?: string;
   type: TipType;
   vipCategory?: VipCategory;
-  source?: string;
-  locked: false; // Open access — zero subscription checks
 }
 
 export interface DateOption {
@@ -33,38 +31,6 @@ export interface DateOption {
   relativeLabel: 'YESTERDAY' | 'TODAY' | 'TOMORROW' | null;
 }
 
-export interface NotificationPrefs {
-  dailyFreeTips: boolean;
-  vipTipsAlerts: boolean;
-  matchOutcomes: boolean;
-  weeklyReport: boolean;
-}
+export type TabId = 'free' | 'vip' | 'results';
 
-export interface UserProfile {
-  uid: string;
-  username: string;
-  email: string;
-  mascot: string;
-  country: string;
-  city: string;
-  isSignedIn: boolean;
-  joinedAt: string;
-}
-
-export type TabId = 'free' | 'vip' | 'results' | 'profile';
-
-export interface ToastMessage {
-  id: string;
-  message: string;
-  type: 'success' | 'info' | 'warning';
-}
-
-export interface VercelEnvStatus {
-  SUPABASE_URL: boolean;
-  SUPABASE_ANON_KEY: boolean;
-  SUPABASE_SERVICE_ROLE_KEY: boolean;
-  FOOTBALL_API_KEY: boolean;
-  FOOTBALL_API_PROVIDER: string;
-}
-
-export type RealtimeState = 'connecting' | 'realtime' | 'connected' | 'unconfigured' | 'error';
+export type RealtimeState = 'connecting' | 'realtime' | 'connected' | 'unconfigured' | 'schema_missing' | 'error';

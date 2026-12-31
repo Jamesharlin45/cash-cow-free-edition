@@ -11,36 +11,19 @@ export function GET() {
       ''
     ).trim()
   );
-  const hasServiceRoleKey = Boolean(
-    (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '').trim()
-  );
-  const hasFootballApiKey = Boolean(
-    (
-      process.env.FOOTBALL_API_KEY ||
-      process.env.API_FOOTBALL_KEY ||
-      process.env.FOOTBALL_DATA_API_KEY ||
-      ''
-    ).trim()
-  );
-  const provider =
-    (process.env.FOOTBALL_API_PROVIDER || '').trim().toLowerCase() ||
-    (process.env.FOOTBALL_DATA_API_KEY ? 'football-data' : 'api-football');
 
   return Response.json(
     {
       ok: true,
-      service: 'cash-cow-supabase-sync',
+      service: 'cash-cow-supabase-reader',
+      mode: 'read-only-realtime',
       vipUnlocked: true,
       subscriptionRequired: false,
       vercelEnvVars: {
         SUPABASE_URL: hasSupabaseUrl,
         SUPABASE_ANON_KEY: hasSupabaseAnonKey,
-        SUPABASE_SERVICE_ROLE_KEY: hasServiceRoleKey,
-        FOOTBALL_API_KEY: hasFootballApiKey,
-        FOOTBALL_API_PROVIDER: provider,
       },
-      readyForRealtimeFrontend: hasSupabaseUrl && hasSupabaseAnonKey,
-      readyForSyncWorker: hasSupabaseUrl && hasServiceRoleKey && hasFootballApiKey,
+      ready: hasSupabaseUrl && hasSupabaseAnonKey,
       timestamp: new Date().toISOString(),
     },
     {

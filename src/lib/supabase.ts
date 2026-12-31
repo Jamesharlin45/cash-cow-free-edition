@@ -1,28 +1,26 @@
 import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js';
-import type { MatchTip, VercelEnvStatus } from '../types';
+import type { MatchTip, VipCategory } from '../types';
 
 export interface SupabaseMatchRow {
   id: string;
-  provider_fixture_id?: string | null;
   home_team: string;
   away_team: string;
   home_team_logo?: string | null;
   away_team_logo?: string | null;
-  league: string;
+  league?: string | null;
   league_country?: string | null;
   league_logo?: string | null;
   date: string;
-  time: string;
-  prediction: string;
-  market: string;
-  odds: number;
-  confidence: number;
-  status: 'pending' | 'live' | 'win' | 'lose';
+  time?: string | null;
+  prediction?: string | null;
+  market?: string | null;
+  odds?: number | null;
+  confidence?: number | null;
+  status?: string | null;
   score?: string | null;
   analysis?: string | null;
-  type: 'free' | 'vip';
-  vip_category?: 'safe' | 'ht_ft' | 'cs' | null;
-  source?: string | null;
+  type?: string | null;
+  vip_category?: string | null;
 }
 
 interface RuntimeConfigResponse {
@@ -30,87 +28,112 @@ interface RuntimeConfigResponse {
   supabaseUrl: string | null;
   supabaseAnonKey: string | null;
   configured: boolean;
-  envStatus: VercelEnvStatus;
 }
 
-const VALID_MARKETS: MatchTip['market'][] = [
-  '1X2',
-  'Goals',
-  'BTTS',
-  'Double Chance',
-  'Corners',
-  'HT/FT',
-  'Correct Score',
-];
+const CACHE_KEY = 'cashcow_supabase_matches_cache_v1';
+
+function inferVipCategory(row: SupabaseMatchRow): VipCategory {
+  if (row.vip_category === 'safe' || row.vip_category === 'ht_ft' || row.vip_category === 'cs') {
+    return row.vip_category;
+  }
+  const p = (row.prediction || '').toLowerCase();
+  if (
+    p.includes('ht/ft') ||
+    p.includes('half') ||
+    p.includes('1/1') ||
+    p.includes('x/1') ||
+    p.includes('2/1') ||
+    p.includes('2/2') ||
+    p.includes('1/x') ||
+    p.includes('x/2')
+  ) {
+    return 'ht_ft';
+  }
+  if (p.includes('correct') || p.includes('score') || /\b\d+\s*-\s*\d+\b/.test(p)) {
+    return 'cs';
+  }
+  return 'safe';
+}
+
+function normalizeStatus(raw?: string | null): MatchTip['status'] {
+  const s = (raw || 'pending').toLowerCase();
+  if (s === 'win' || s === 'won') return 'win';
+  if (s === 'lose' || s === 'lost') return 'lose';
+  if (s === 'live') return 'live';
+  return 'pending';
+}
 
 export function mapSupabaseRowToMatch(row: SupabaseMatchRow): MatchTip {
-  const market = VALID_MARKETS.includes(row.market as MatchTip['market'])
-    ? (row.market as MatchTip['market'])
-    : '1X2';
-  const type = row.type === 'vip' ? 'vip' : 'free';
-
+  const type = (row.type || 'free').toLowerCase() === 'vip' ? 'vip' : 'free';
   return {
-    id: row.id,
-    homeTeam: row.home_team,
-    awayTeam: row.away_team,
+    id: String(row.id),
+    homeTeam: row.home_team || '',
+    awayTeam: row.away_team || '',
     homeTeamLogo: row.home_team_logo || undefined,
     awayTeamLogo: row.away_team_logo || undefined,
-    league: row.league,
+    league: row.league || '',
     leagueCountry: row.league_country || undefined,
     leagueLogo: row.league_logo || undefined,
-    dateId: row.date,
-    time: row.time,
-    prediction: row.prediction,
-    market,
-    odds: Number(row.odds || 1.5),
-    confidence: Number(row.confidence || 80),
-    status: row.status || 'pending',
+    dateId: row.date || '',
+    time: row.time || '',
+    prediction: row.prediction || '',
+    market: row.market || '1X2',
+    odds: row.odds != null ? Number(row.odds) : 0,
+    confidence: row.confidence != null ? Number(row.confidence) : 80,
+    status: normalizeStatus(row.status),
     score: row.score || undefined,
-    analysis: row.analysis || '',
+    analysis: row.analysis || undefined,
     type,
-    vipCategory: type === 'vip' ? row.vip_category || 'safe' : undefined,
-    source: row.source || 'supabase',
-    locked: false,
+    vipCategory: type === 'vip' ? inferVipCategory(row) : undefined,
   };
+}
+
+export function loadCachedDbMatches(): MatchTip[] {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as MatchTip[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCachedDbMatches(matches: MatchTip[]): void {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(matches));
+  } catch {
+    // ignore storage quota errors
+  }
 }
 
 let cachedClient: SupabaseClient | null = null;
 let cachedUrl = '';
 
-export async function resolveSupabaseRuntime(): Promise<{
-  client: SupabaseClient | null;
-  envStatus: VercelEnvStatus;
-}> {
+export async function resolveSupabaseClient(): Promise<SupabaseClient | null> {
   let supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
   let supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 
-  let envStatus: VercelEnvStatus = {
-    SUPABASE_URL: Boolean(supabaseUrl),
-    SUPABASE_ANON_KEY: Boolean(supabaseAnonKey),
-    SUPABASE_SERVICE_ROLE_KEY: false,
-    FOOTBALL_API_KEY: false,
-    FOOTBALL_API_PROVIDER: 'api-football',
-  };
-
-  try {
-    const res = await fetch('/api/config', {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      cache: 'no-store',
-    });
-    const contentType = res.headers.get('content-type') || '';
-    if (res.ok && contentType.includes('application/json')) {
-      const data = (await res.json()) as RuntimeConfigResponse;
-      if (data.envStatus) envStatus = data.envStatus;
-      if (!supabaseUrl && data.supabaseUrl) supabaseUrl = data.supabaseUrl.trim();
-      if (!supabaseAnonKey && data.supabaseAnonKey) supabaseAnonKey = data.supabaseAnonKey.trim();
+  if (!supabaseUrl || !supabaseAnonKey) {
+    try {
+      const res = await fetch('/api/config', {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      });
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
+        const data = (await res.json()) as RuntimeConfigResponse;
+        if (data.supabaseUrl) supabaseUrl = data.supabaseUrl.trim();
+        if (data.supabaseAnonKey) supabaseAnonKey = data.supabaseAnonKey.trim();
+      }
+    } catch {
+      // ignore in offline static mode
     }
-  } catch {
-    // Running in static local preview without /api/config
   }
 
   if (!supabaseUrl || !supabaseAnonKey) {
-    return { client: null, envStatus };
+    return null;
   }
 
   if (!cachedClient || cachedUrl !== supabaseUrl) {
@@ -129,7 +152,14 @@ export async function resolveSupabaseRuntime(): Promise<{
     cachedUrl = supabaseUrl;
   }
 
-  return { client: cachedClient, envStatus };
+  return cachedClient;
+}
+
+export class SchemaMissingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'SchemaMissingError';
+  }
 }
 
 export async function fetchMatchesFromSupabase(client: SupabaseClient): Promise<MatchTip[]> {
@@ -138,13 +168,20 @@ export async function fetchMatchesFromSupabase(client: SupabaseClient): Promise<
     .select('*')
     .order('date', { ascending: false })
     .order('time', { ascending: true })
-    .limit(250);
+    .limit(400);
 
   if (error) {
-    throw new Error(error.message || 'Failed to query matches table');
+    const code = error.code || '';
+    const msg = error.message || 'Failed to query public.matches';
+    if (code === 'PGRST205' || code === '42P01' || /public\.matches|does not exist/i.test(msg)) {
+      throw new SchemaMissingError(msg);
+    }
+    throw new Error(msg);
   }
 
-  return ((data || []) as SupabaseMatchRow[]).map(mapSupabaseRowToMatch);
+  const mapped = ((data || []) as SupabaseMatchRow[]).map(mapSupabaseRowToMatch);
+  saveCachedDbMatches(mapped);
+  return mapped;
 }
 
 export function subscribeMatchesRealtime(
@@ -156,7 +193,7 @@ export function subscribeMatchesRealtime(
   }
 ): () => void {
   const channel: RealtimeChannel = client
-    .channel('public:matches:live')
+    .channel('public:matches:realtime')
     .on(
       'postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'matches' },
@@ -180,7 +217,7 @@ export function subscribeMatchesRealtime(
       { event: 'DELETE', schema: 'public', table: 'matches' },
       (payload) => {
         const oldRow = payload.old as { id?: string } | null;
-        if (oldRow?.id) handlers.onDelete(oldRow.id);
+        if (oldRow?.id) handlers.onDelete(String(oldRow.id));
       }
     )
     .subscribe((status) => {

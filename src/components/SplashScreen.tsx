@@ -5,10 +5,10 @@ interface SplashScreenProps {
 }
 
 const STEPS = [
-  { threshold: 25, label: 'CONNECTING TO TIPS SERVER...' },
-  { threshold: 55, label: 'LOADING FREE & VIP FIXTURES...' },
-  { threshold: 85, label: 'UNLOCKING ALL VIP ROOMS...' },
-  { threshold: 100, label: 'CASH COW IS ONLINE' },
+  { threshold: 25, label: 'INITIALIZING RESOURCE DECK...' },
+  { threshold: 50, label: 'CONNECTING TO SUPABASE REALTIME...' },
+  { threshold: 75, label: 'LOADING TODAY’S MATCH PREDICTIONS...' },
+  { threshold: 100, label: 'CASH COW VIP IS ONLINE!' },
 ];
 
 export function SplashScreen({ onFinish }: SplashScreenProps) {
@@ -28,11 +28,11 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
     return () => window.clearInterval(timer);
   }, [onFinish]);
 
-  const statusText = STEPS.find((s) => progress <= s.threshold)?.label ?? 'CASH COW IS ONLINE';
+  const statusText = STEPS.find((s) => progress <= s.threshold)?.label ?? 'CASH COW VIP IS ONLINE!';
 
   return (
     <div className="app-backdrop">
-      <section className="splash-screen" aria-label="Loading Cash Cow">
+      <section className="splash-screen" aria-label="Loading Cash Cow VIP">
         <button
           id="splash-skip-btn"
           type="button"
@@ -46,13 +46,13 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
           <div className="splash-logo-wrap">
             <div className="splash-logo-ring" aria-hidden="true" />
             <div className="splash-logo-inner">
-              <img src="/logo.jpg" alt="Cash Cow Emblem" />
+              <img src="/logo.jpg" alt="Cash Cow VIP Logo" />
             </div>
           </div>
 
           <div>
-            <h1 className="splash-title">Cash Cow</h1>
-            <p className="splash-subtitle">Open VIP &amp; Daily Sports Predictions</p>
+            <h1 className="splash-title">Cash Cow VIP</h1>
+            <p className="splash-subtitle">Premium Sports Predictions</p>
           </div>
         </div>
 
@@ -64,7 +64,7 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
           <div className="splash-bar-track" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
             <div className="splash-bar-fill" style={{ width: `${progress}%` }} />
           </div>
-          <p className="splash-foot">Live Server Feed • Closed Tiers Removed • Zero Paywalls</p>
+          <p className="splash-foot">Direct Supabase Realtime Engine • All Rooms Unlocked</p>
         </div>
       </section>
     </div>

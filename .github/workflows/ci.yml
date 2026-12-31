@@ -17,5 +17,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: npx tsc --ignoreConfig --noEmit --types node --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --skipLibCheck api/health.ts api/config.ts api/tips.ts api/sync-matches.ts
+      - run: npx tsc --ignoreConfig --noEmit --types node --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --skipLibCheck api/health.ts api/config.ts api/tips.ts
       - run: npm run build
