@@ -1,21 +1,31 @@
 import { useState } from 'react';
 import { Plus, RotateCcw, Trash2, X } from 'lucide-react';
-import type { FreeMatch } from '../types';
+import type { MatchTip, TipType, VipCategory } from '../types';
 
 interface TipManagerModalProps {
   selectedDateId: string;
-  matches: FreeMatch[];
-  onAddMatch: (match: FreeMatch) => void;
+  defaultType: TipType;
+  matches: MatchTip[];
+  onAddMatch: (match: MatchTip) => void;
   onCycleStatus: (id: string) => void;
   onDeleteMatch: (id: string) => void;
   onResetDefaults: () => void;
   onClose: () => void;
 }
 
-const MARKETS: FreeMatch['market'][] = ['1X2', 'Goals', 'BTTS', 'Double Chance', 'Corners'];
+const MARKETS: MatchTip['market'][] = [
+  '1X2',
+  'Goals',
+  'BTTS',
+  'Double Chance',
+  'Corners',
+  'HT/FT',
+  'Correct Score',
+];
 
 export function TipManagerModal({
   selectedDateId,
+  defaultType,
   matches,
   onAddMatch,
   onCycleStatus,
@@ -28,24 +38,26 @@ export function TipManagerModal({
   const [league, setLeague] = useState('Premier League');
   const [dateId, setDateId] = useState(selectedDateId);
   const [time, setTime] = useState('20:00');
+  const [tipType, setTipType] = useState<TipType>(defaultType);
+  const [vipCategory, setVipCategory] = useState<VipCategory>('safe');
   const [prediction, setPrediction] = useState('Over 2.5 Goals');
-  const [market, setMarket] = useState<FreeMatch['market']>('Goals');
-  const [odds, setOdds] = useState('1.65');
-  const [confidence, setConfidence] = useState('82');
+  const [market, setMarket] = useState<MatchTip['market']>('Goals');
+  const [odds, setOdds] = useState('1.85');
+  const [confidence, setConfidence] = useState('84');
   const [analysis, setAnalysis] = useState('');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!homeTeam.trim() || !awayTeam.trim() || !prediction.trim()) return;
 
-    const parsedOdds = Math.max(1.05, Number.parseFloat(odds) || 1.5);
+    const parsedOdds = Math.max(1.05, Number.parseFloat(odds) || 1.65);
     const parsedConf = Math.min(99, Math.max(50, Number.parseInt(confidence, 10) || 80));
 
     onAddMatch({
-      id: `free-custom-${Date.now()}`,
+      id: `${tipType}-custom-${Date.now()}`,
       homeTeam: homeTeam.trim(),
       awayTeam: awayTeam.trim(),
-      league: league.trim() || 'Club Friendly',
+      league: league.trim() || 'Club Match',
       dateId,
       time,
       prediction: prediction.trim(),
@@ -55,8 +67,10 @@ export function TipManagerModal({
       status: 'pending',
       analysis:
         analysis.trim() ||
-        'Custom free tip added locally in Cash Cow Free Edition.',
-      type: 'free',
+        'Custom prediction published unlocked in Cash Cow Open VIP.',
+      type: tipType,
+      vipCategory: tipType === 'vip' ? vipCategory : undefined,
+      locked: false,
     });
 
     setHomeTeam('');
@@ -67,15 +81,15 @@ export function TipManagerModal({
   const dayMatches = matches.filter((m) => m.dateId === dateId);
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Manage Free Tips">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Manage Tips">
       <div className="modal-sheet">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
           <div>
             <h2 style={{ margin: 0, fontSize: '0.96rem', fontWeight: 800, color: '#fff' }}>
-              Free Tip Studio
+              Tip Studio
             </h2>
             <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>
-              Add or settle Free Tips locally (VIP creation disabled)
+              Publish Free or Unlocked VIP picks (no closed tiers)
             </span>
           </div>
           <button
@@ -83,13 +97,45 @@ export function TipManagerModal({
             type="button"
             className="icon-action-btn"
             onClick={onClose}
-            aria-label="Close Free Tip Studio"
+            aria-label="Close Tip Studio"
           >
             <X size={16} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="form-grid" style={{ marginBottom: '1rem' }}>
+          <div className="form-field">
+            <label className="form-label" htmlFor="tm-type">
+              Feed
+            </label>
+            <select
+              id="tm-type"
+              className="form-input"
+              value={tipType}
+              onChange={(e) => setTipType(e.target.value as TipType)}
+            >
+              <option value="free">Free Tips</option>
+              <option value="vip">VIP Tips (Unlocked)</option>
+            </select>
+          </div>
+
+          <div className="form-field">
+            <label className="form-label" htmlFor="tm-vip-cat">
+              VIP Room
+            </label>
+            <select
+              id="tm-vip-cat"
+              className="form-input"
+              value={vipCategory}
+              disabled={tipType !== 'vip'}
+              onChange={(e) => setVipCategory(e.target.value as VipCategory)}
+            >
+              <option value="safe">VIP Safe</option>
+              <option value="ht_ft">HT / FT</option>
+              <option value="cs">Correct Score (CS)</option>
+            </select>
+          </div>
+
           <div className="form-field">
             <label className="form-label" htmlFor="tm-home">
               Home Team *
@@ -138,7 +184,7 @@ export function TipManagerModal({
               id="tm-market"
               className="form-input"
               value={market}
-              onChange={(e) => setMarket(e.target.value as FreeMatch['market'])}
+              onChange={(e) => setMarket(e.target.value as MatchTip['market'])}
             >
               {MARKETS.map((m) => (
                 <option key={m} value={m}>
@@ -176,7 +222,7 @@ export function TipManagerModal({
 
           <div className="form-field full">
             <label className="form-label" htmlFor="tm-prediction">
-              Free Prediction *
+              Prediction *
             </label>
             <input
               id="tm-prediction"
@@ -197,7 +243,7 @@ export function TipManagerModal({
               type="number"
               step="0.01"
               min="1.05"
-              max="25"
+              max="50"
               className="form-input"
               value={odds}
               onChange={(e) => setOdds(e.target.value)}
@@ -235,7 +281,7 @@ export function TipManagerModal({
           <div className="form-field full">
             <button id="tm-submit-btn" type="submit" className="primary-gold-btn">
               <Plus size={15} />
-              <span>Publish Free Tip</span>
+              <span>Publish Unlocked Tip</span>
             </button>
           </div>
         </form>
@@ -250,14 +296,14 @@ export function TipManagerModal({
             onClick={onResetDefaults}
           >
             <RotateCcw size={12} />
-            <span>Reset Defaults</span>
+            <span>Sync Server Defaults</span>
           </button>
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
           {dayMatches.length === 0 ? (
             <p style={{ margin: '0.5rem 0', fontSize: '0.74rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-              No free tips scheduled on {dateId}.
+              No tips scheduled on {dateId}.
             </p>
           ) : (
             dayMatches.map((m) => (
@@ -276,7 +322,7 @@ export function TipManagerModal({
               >
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {m.homeTeam} vs {m.awayTeam}
+                    [{m.type.toUpperCase()}] {m.homeTeam} vs {m.awayTeam}
                   </div>
                   <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)' }}>
                     {m.prediction} @{m.odds.toFixed(2)}

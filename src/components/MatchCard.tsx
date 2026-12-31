@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Bookmark, Check, ChevronDown, ChevronUp, X } from 'lucide-react';
-import type { FreeMatch } from '../types';
+import { Bookmark, Check, ChevronDown, ChevronUp, Clock, ShieldCheck, Target, Unlock, X } from 'lucide-react';
+import type { MatchTip } from '../types';
 
 interface MatchCardProps {
-  match: FreeMatch;
+  match: MatchTip;
   isFollowed: boolean;
   onToggleFollow: (id: string) => void;
 }
@@ -11,15 +11,42 @@ interface MatchCardProps {
 export function MatchCard({ match, isFollowed, onToggleFollow }: MatchCardProps) {
   const [expanded, setExpanded] = useState(false);
 
+  const isVip = match.type === 'vip';
+  const vipCategory = match.vipCategory ?? 'safe';
+
   return (
-    <article className="match-card" id={`match-card-${match.id}`}>
+    <article
+      className={`match-card ${isVip ? 'match-card-vip' : ''}`}
+      id={`match-card-${match.id}`}
+    >
       <div className="match-top">
         <div className="match-meta-left">
-          <span className="free-pill">⚡ Free Tip</span>
+          {isVip ? (
+            <span className={`vip-badge vip-badge-${vipCategory}`}>
+              {vipCategory === 'safe' && <ShieldCheck size={11} />}
+              {vipCategory === 'ht_ft' && <Clock size={11} />}
+              {vipCategory === 'cs' && <Target size={11} />}
+              <span>
+                {vipCategory === 'safe'
+                  ? 'VIP Safe'
+                  : vipCategory === 'ht_ft'
+                    ? 'HT/FT VIP'
+                    : 'CS VIP'}
+              </span>
+            </span>
+          ) : (
+            <span className="free-pill">⚡ Free Tip</span>
+          )}
           <span className="match-league">{match.league}</span>
         </div>
 
         <div className="match-top-right">
+          {isVip && (
+            <span className="unlocked-pill" title="Unlocked directly from server">
+              <Unlock size={10} />
+              <span>Open</span>
+            </span>
+          )}
           <button
             id={`bookmark-${match.id}`}
             type="button"

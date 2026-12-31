@@ -2,8 +2,9 @@ export function GET() {
   return Response.json(
     {
       ok: true,
-      service: 'cash-cow-free-edition',
-      vipAccess: false,
+      service: 'cash-cow-unlocked-edition',
+      vipUnlocked: true,
+      lockedTiersRemoved: true,
       timestamp: new Date().toISOString(),
     },
     {

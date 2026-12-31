@@ -1692,3 +1692,170 @@ button {
     transform: scale(1) rotate(0deg);
   }
 }
+
+/* Live Server Sync Bar & Unlocked VIP Room Controls */
+.spin-icon {
+  animation: rotating360 0.9s linear infinite;
+}
+
+.server-sync-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: #0a0f1d;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.66rem;
+  color: var(--text-secondary);
+}
+
+.server-sync-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.unlocked-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  padding: 0.16rem 0.48rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.vip-rooms-wrap {
+  background: #0a0f1d;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 4px;
+}
+
+.vip-rooms-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.vip-room-btn {
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 10px;
+  padding: 0.5rem 0.25rem;
+  color: var(--text-secondary);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.vip-room-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.room-count {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  padding: 0.08rem 0.35rem;
+  border-radius: 999px;
+  background: rgba(30, 37, 56, 0.85);
+  color: var(--text-secondary);
+}
+
+.vip-room-btn.active-all {
+  background: rgba(245, 196, 0, 0.14);
+  border-color: rgba(245, 196, 0, 0.38);
+  color: var(--gold);
+}
+
+.vip-room-btn.active-safe {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(16, 185, 129, 0.38);
+  color: #34d399;
+}
+
+.vip-room-btn.active-htft {
+  background: rgba(245, 196, 0, 0.14);
+  border-color: rgba(245, 196, 0, 0.38);
+  color: var(--gold);
+}
+
+.vip-room-btn.active-cs {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.38);
+  color: #fb7185;
+}
+
+.vip-room-btn.active-all .room-count,
+.vip-room-btn.active-htft .room-count {
+  background: rgba(245, 196, 0, 0.22);
+  color: var(--gold);
+}
+
+.vip-room-btn.active-safe .room-count {
+  background: rgba(16, 185, 129, 0.22);
+  color: #34d399;
+}
+
+.vip-room-btn.active-cs .room-count {
+  background: rgba(244, 63, 94, 0.22);
+  color: #fb7185;
+}
+
+.match-card-vip {
+  border-color: rgba(245, 196, 0, 0.24);
+  background: linear-gradient(180deg, #0e1323 0%, #0b0f1b 100%);
+}
+
+.vip-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.26rem;
+  font-size: 0.58rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.16rem 0.48rem;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.vip-badge-safe {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #34d399;
+}
+
+.vip-badge-ht_ft {
+  background: rgba(245, 196, 0, 0.12);
+  border: 1px solid rgba(245, 196, 0, 0.35);
+  color: var(--gold);
+}
+
+.vip-badge-cs {
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(244, 63, 94, 0.35);
+  color: #fb7185;
+}

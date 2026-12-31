@@ -1,24 +1,26 @@
 import { useMemo, useState } from 'react';
 import { formatFriendlyDate } from '../utils/dates';
-import type { FreeMatch } from '../types';
+import type { MatchTip } from '../types';
 import { MatchCard } from './MatchCard';
 import { EmptyAnalyzer } from './EmptyAnalyzer';
 
 interface ResultsViewProps {
-  matches: FreeMatch[];
+  matches: MatchTip[];
   followedIds: string[];
   onToggleFollow: (id: string) => void;
 }
 
 export function ResultsView({ matches, followedIds, onToggleFollow }: ResultsViewProps) {
-  const [filter, setFilter] = useState<'all' | 'win' | 'lose'>('all');
+  const [outcomeFilter, setOutcomeFilter] = useState<'all' | 'win' | 'lose'>('all');
+  const [tierFilter, setTierFilter] = useState<'all' | 'free' | 'vip'>('all');
 
   const settled = useMemo(
     () =>
       matches
         .filter((m) => m.status === 'win' || m.status === 'lose')
+        .filter((m) => (tierFilter === 'all' ? true : m.type === tierFilter))
         .sort((a, b) => (b.dateId + b.time).localeCompare(a.dateId + a.time)),
-    [matches]
+    [matches, tierFilter]
   );
 
   const wins = settled.filter((m) => m.status === 'win').length;
@@ -29,11 +31,12 @@ export function ResultsView({ matches, followedIds, onToggleFollow }: ResultsVie
       ? (settled.reduce((sum, m) => sum + m.odds, 0) / settled.length).toFixed(2)
       : '0.00';
 
-  const visible = filter === 'all' ? settled : settled.filter((m) => m.status === filter);
+  const visible =
+    outcomeFilter === 'all' ? settled : settled.filter((m) => m.status === outcomeFilter);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-      <div className="kpi-strip" aria-label="Settled Free Tips performance">
+      <div className="kpi-strip" aria-label="Settled Tips performance">
         <div className="kpi-box">
           <span className="kpi-label">Win Rate</span>
           <span className="kpi-value green">{winRate}%</span>
@@ -50,35 +53,51 @@ export function ResultsView({ matches, followedIds, onToggleFollow }: ResultsVie
         </div>
       </div>
 
-      <div className="chip-row scrollbar-none" role="group" aria-label="Filter settled results">
+      <div className="chip-row scrollbar-none" role="group" aria-label="Filter by tip type">
         <button
-          id="results-filter-all"
+          id="results-tier-all"
           type="button"
-          className={`filter-chip ${filter === 'all' ? 'active' : ''}`}
-          onClick={() => setFilter('all')}
+          className={`filter-chip ${tierFilter === 'all' ? 'active' : ''}`}
+          onClick={() => setTierFilter('all')}
         >
-          All Settled ({settled.length})
+          All Tips
+        </button>
+        <button
+          id="results-tier-free"
+          type="button"
+          className={`filter-chip ${tierFilter === 'free' ? 'active' : ''}`}
+          onClick={() => setTierFilter('free')}
+        >
+          Free Only
+        </button>
+        <button
+          id="results-tier-vip"
+          type="button"
+          className={`filter-chip ${tierFilter === 'vip' ? 'active' : ''}`}
+          onClick={() => setTierFilter('vip')}
+        >
+          VIP Only
         </button>
         <button
           id="results-filter-win"
           type="button"
-          className={`filter-chip ${filter === 'win' ? 'active' : ''}`}
-          onClick={() => setFilter('win')}
+          className={`filter-chip ${outcomeFilter === 'win' ? 'active' : ''}`}
+          onClick={() => setOutcomeFilter((prev) => (prev === 'win' ? 'all' : 'win'))}
         >
           Won ({wins})
         </button>
         <button
           id="results-filter-lose"
           type="button"
-          className={`filter-chip ${filter === 'lose' ? 'active' : ''}`}
-          onClick={() => setFilter('lose')}
+          className={`filter-chip ${outcomeFilter === 'lose' ? 'active' : ''}`}
+          onClick={() => setOutcomeFilter((prev) => (prev === 'lose' ? 'all' : 'lose'))}
         >
           Lost ({losses})
         </button>
       </div>
 
       <div className="section-head">
-        <h2 className="section-title">Settled Free Archive</h2>
+        <h2 className="section-title">Settled Results Archive</h2>
         <span className="section-count">{visible.length} Matches</span>
       </div>
 

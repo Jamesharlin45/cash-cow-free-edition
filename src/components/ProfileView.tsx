@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Bell, Bookmark, Check, Edit3, Globe, MapPin, ShieldOff, X } from 'lucide-react';
+import { Bell, Bookmark, Check, Edit3, Globe, MapPin, Unlock, X } from 'lucide-react';
 import { BUILTIN_COUNTRIES, MASCOT_ICONS } from '../data/locations';
-import type { FreeMatch, NotificationPrefs, UserProfile } from '../types';
+import type { MatchTip, NotificationPrefs, UserProfile } from '../types';
 import { MatchCard } from './MatchCard';
 
 interface ProfileViewProps {
@@ -9,7 +9,7 @@ interface ProfileViewProps {
   onUpdateProfile: (next: UserProfile) => void;
   prefs: NotificationPrefs;
   onUpdatePrefs: (next: NotificationPrefs) => void;
-  matches: FreeMatch[];
+  matches: MatchTip[];
   followedIds: string[];
   onToggleFollow: (id: string) => void;
   onNotify: (msg: string, type?: 'success' | 'info' | 'warning') => void;
@@ -63,7 +63,6 @@ export function ProfileView({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-      {/* Member Identity Card */}
       <section className="profile-card">
         <div className="profile-hero">
           <div className="profile-avatar-lg" aria-hidden="true">
@@ -71,7 +70,7 @@ export function ProfileView({
           </div>
 
           <div style={{ flex: 1, minWidth: 0 }}>
-            <span className="dropdown-label">Free Member Profile</span>
+            <span className="dropdown-label">Member Profile</span>
             {editingName ? (
               <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center', marginTop: 4 }}>
                 <input
@@ -161,7 +160,6 @@ export function ProfileView({
           </div>
         </div>
 
-        {/* Location Editor */}
         {editingLoc && (
           <div
             style={{
@@ -230,7 +228,6 @@ export function ProfileView({
           </div>
         )}
 
-        {/* Mascot Picker */}
         <div>
           <span className="form-label" style={{ display: 'block', marginBottom: '0.45rem' }}>
             Choose Mascot Icon
@@ -253,7 +250,6 @@ export function ProfileView({
           </div>
         </div>
 
-        {/* Access Tier Summary */}
         <div
           style={{
             display: 'flex',
@@ -266,19 +262,18 @@ export function ProfileView({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <ShieldOff size={15} color="#fb7185" />
+            <Unlock size={15} color="#34d399" />
             <div>
-              <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#fff' }}>VIP &amp; Coin Vault</div>
+              <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#fff' }}>Open VIP Access</div>
               <div style={{ fontSize: '0.65rem', color: 'var(--text-muted)' }}>
-                Permanently disabled in Free Edition
+                Closed tiers removed • All server tips unlocked
               </div>
             </div>
           </div>
-          <span className="vip-locked-pill">No VIP</span>
+          <span className="unlocked-pill">Open</span>
         </div>
       </section>
 
-      {/* Notification Preferences */}
       <section className="profile-card">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
           <Bell size={15} color="#f5c400" />
@@ -309,6 +304,25 @@ export function ProfileView({
 
           <div className="toggle-row">
             <div>
+              <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#f1f5f9' }}>VIP Tips Alerts</div>
+              <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)' }}>
+                Notify when new Safe, HT/FT, or CS VIP picks load
+              </div>
+            </div>
+            <button
+              id="pref-vip-alerts"
+              type="button"
+              role="switch"
+              aria-checked={prefs.vipTipsAlerts}
+              className={`toggle-switch ${prefs.vipTipsAlerts ? 'on' : ''}`}
+              onClick={() => togglePref('vipTipsAlerts')}
+            >
+              <span className="toggle-knob" />
+            </button>
+          </div>
+
+          <div className="toggle-row">
+            <div>
               <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#f1f5f9' }}>Match Outcome Updates</div>
               <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)' }}>
                 Alerts when tracked matches settle as Win or Lose
@@ -330,7 +344,7 @@ export function ProfileView({
             <div>
               <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#f1f5f9' }}>Weekly Performance Report</div>
               <div style={{ fontSize: '0.66rem', color: 'var(--text-muted)' }}>
-                Summary of free prediction hit rate and streaks
+                Summary of prediction hit rate and streaks
               </div>
             </div>
             <button
@@ -347,13 +361,12 @@ export function ProfileView({
         </div>
       </section>
 
-      {/* Saved / Followed Tips */}
       <section className="profile-card">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
             <Bookmark size={15} color="#f5c400" />
             <h3 style={{ margin: 0, fontSize: '0.82rem', fontWeight: 800, color: '#fff', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              Saved Free Picks
+              Saved Picks
             </h3>
           </div>
           <span className="section-count">{savedMatches.length} Saved</span>
@@ -361,7 +374,7 @@ export function ProfileView({
 
         {savedMatches.length === 0 ? (
           <p style={{ margin: 0, fontSize: '0.74rem', color: 'var(--text-muted)', textAlign: 'center', padding: '1rem 0' }}>
-            Tap the bookmark icon on any Free Tip card to track it here.
+            Tap the bookmark icon on any Free or VIP card to track it here.
           </p>
         ) : (
           <div className="matches-list">

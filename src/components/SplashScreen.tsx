@@ -5,10 +5,10 @@ interface SplashScreenProps {
 }
 
 const STEPS = [
-  { threshold: 25, label: 'INITIALIZING MATCH DECK...' },
-  { threshold: 55, label: 'LOADING DAILY FREE FIXTURES...' },
-  { threshold: 85, label: 'VERIFYING FREE EDITION RULES...' },
-  { threshold: 100, label: 'CASH COW FREE IS ONLINE' },
+  { threshold: 25, label: 'CONNECTING TO TIPS SERVER...' },
+  { threshold: 55, label: 'LOADING FREE & VIP FIXTURES...' },
+  { threshold: 85, label: 'UNLOCKING ALL VIP ROOMS...' },
+  { threshold: 100, label: 'CASH COW IS ONLINE' },
 ];
 
 export function SplashScreen({ onFinish }: SplashScreenProps) {
@@ -16,23 +16,23 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
 
   useEffect(() => {
     const start = Date.now();
-    const duration = 850;
+    const duration = 750;
     const timer = window.setInterval(() => {
       const pct = Math.min(Math.round(((Date.now() - start) / duration) * 100), 100);
       setProgress(pct);
       if (pct >= 100) {
         window.clearInterval(timer);
-        window.setTimeout(onFinish, 140);
+        window.setTimeout(onFinish, 120);
       }
     }, 24);
     return () => window.clearInterval(timer);
   }, [onFinish]);
 
-  const statusText = STEPS.find((s) => progress <= s.threshold)?.label ?? 'CASH COW FREE IS ONLINE';
+  const statusText = STEPS.find((s) => progress <= s.threshold)?.label ?? 'CASH COW IS ONLINE';
 
   return (
     <div className="app-backdrop">
-      <section className="splash-screen" aria-label="Loading Cash Cow Free Edition">
+      <section className="splash-screen" aria-label="Loading Cash Cow">
         <button
           id="splash-skip-btn"
           type="button"
@@ -52,7 +52,7 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
 
           <div>
             <h1 className="splash-title">Cash Cow</h1>
-            <p className="splash-subtitle">Free Daily Sports Predictions</p>
+            <p className="splash-subtitle">Open VIP &amp; Daily Sports Predictions</p>
           </div>
         </div>
 
@@ -64,7 +64,7 @@ export function SplashScreen({ onFinish }: SplashScreenProps) {
           <div className="splash-bar-track" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}>
             <div className="splash-bar-fill" style={{ width: `${progress}%` }} />
           </div>
-          <p className="splash-foot">Standalone Free Edition • No VIP Paywalls • No Tracking Proxy</p>
+          <p className="splash-foot">Live Server Feed • Closed Tiers Removed • Zero Paywalls</p>
         </div>
       </section>
     </div>
