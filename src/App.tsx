@@ -76,7 +76,6 @@ export function App() {
 
   const supabaseRef = useRef<SupabaseClient | null>(null);
   const dbMatchesRef = useRef<MatchTip[]>([]);
-  dbMatchesRef.current = dbMatches;
 
   const dates = useMemo(() => buildDateStrip(4, 3), []);
 
@@ -85,6 +84,7 @@ export function App() {
   }, []);
 
   const applyDatabaseMatches = useCallback((rows: MatchTip[]) => {
+    dbMatchesRef.current = rows;
     setDbMatches(rows);
     setMatches(mergeServerAndLocalMatches(rows));
   }, []);
