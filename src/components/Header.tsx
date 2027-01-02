@@ -1,10 +1,10 @@
-import { BarChart3, Crown, Flame, RefreshCw } from 'lucide-react';
-import type { RealtimeState, TabId } from '../types';
+import { BarChart3, Crown, Flame, RefreshCw, Star } from 'lucide-react';
+import type { TabId } from '../types';
 
 interface HeaderProps {
   activeTab: TabId;
   onSelectTab: (tab: TabId) => void;
-  realtimeState: RealtimeState;
+  vipActive: boolean;
   isRefreshing: boolean;
   onRefresh: () => void;
 }
@@ -12,12 +12,10 @@ interface HeaderProps {
 export function Header({
   activeTab,
   onSelectTab,
-  realtimeState,
+  vipActive,
   isRefreshing,
   onRefresh,
 }: HeaderProps) {
-  const isLive = realtimeState === 'realtime' || realtimeState === 'connected';
-
   return (
     <header className="app-header">
       <div className="header-top">
@@ -27,7 +25,7 @@ export function Header({
             type="button"
             className="brand-crest-btn"
             onClick={() => onSelectTab('free')}
-            title="Cash Cow"
+            title="Cash Cow VIP"
           >
             <img src="/logo.jpg" alt="Cash Cow Crest" />
           </button>
@@ -37,12 +35,15 @@ export function Header({
               <span>
                 Cash Cow <span className="brand-accent">VIP</span>
               </span>
-              {isLive && (
-                <span className="live-sync-pill" title="Connected to Supabase Realtime">
-                  <span className="live-dot" aria-hidden="true" />
-                  <span>LIVE</span>
-                </span>
-              )}
+              <button
+                id="header-stars-pill"
+                type="button"
+                className={`stars-status-pill ${vipActive ? 'is-vip' : ''}`}
+                onClick={() => onSelectTab('plans')}
+              >
+                <Star size={10} fill="currentColor" />
+                <span>{vipActive ? 'VIP ACTIVE' : 'STARS VIP'}</span>
+              </button>
             </h1>
           </div>
         </div>
@@ -54,23 +55,23 @@ export function Header({
             className="icon-action-btn"
             onClick={onRefresh}
             disabled={isRefreshing}
-            title="Refresh matches from Supabase"
-            aria-label="Refresh matches from Supabase"
+            title="Refresh matches"
+            aria-label="Refresh matches"
           >
             <RefreshCw size={16} className={isRefreshing ? 'spin-icon' : ''} />
           </button>
         </div>
       </div>
 
-      <nav className="nav-tabs" aria-label="Primary sections">
+      <nav className="nav-tabs nav-tabs-4" aria-label="Primary sections">
         <button
           id="tab-free-tips"
           type="button"
           className={`nav-tab-btn ${activeTab === 'free' ? 'active' : ''}`}
           onClick={() => onSelectTab('free')}
         >
-          <Flame size={14} />
-          <span>Free Tips</span>
+          <Flame size={13} />
+          <span>Free</span>
         </button>
 
         <button
@@ -79,8 +80,8 @@ export function Header({
           className={`nav-tab-btn ${activeTab === 'vip' ? 'active' : ''}`}
           onClick={() => onSelectTab('vip')}
         >
-          <Crown size={14} />
-          <span>VIP Tips</span>
+          <Crown size={13} />
+          <span>VIP</span>
         </button>
 
         <button
@@ -89,8 +90,18 @@ export function Header({
           className={`nav-tab-btn ${activeTab === 'results' ? 'active' : ''}`}
           onClick={() => onSelectTab('results')}
         >
-          <BarChart3 size={14} />
-          <span>Results</span>
+          <BarChart3 size={13} />
+          <span>Finished</span>
+        </button>
+
+        <button
+          id="tab-plans"
+          type="button"
+          className={`nav-tab-btn ${activeTab === 'plans' ? 'active' : ''}`}
+          onClick={() => onSelectTab('plans')}
+        >
+          <Star size={13} />
+          <span>Plans</span>
         </button>
       </nav>
     </header>

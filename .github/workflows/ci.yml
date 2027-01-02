@@ -17,5 +17,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
-      - run: npx tsc --ignoreConfig --noEmit --types node --target ES2022 --module ESNext --moduleResolution bundler --lib ES2022,DOM --skipLibCheck api/health.ts api/config.ts api/tips.ts
+      - run: npx tsc --ignoreConfig --types node --target ES2022 --module NodeNext --moduleResolution NodeNext --outDir /tmp/cc-api-test --skipLibCheck api/_lib/*.ts api/tg/*.ts api/cron/*.ts api/health.ts tests/backend.test.ts
+      - run: echo '{"type":"module"}' > /tmp/cc-api-test/package.json && node --test /tmp/cc-api-test/tests/backend.test.js
       - run: npm run build

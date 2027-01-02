@@ -8,8 +8,6 @@ export interface MatchTip {
   homeTeamLogo?: string;
   awayTeamLogo?: string;
   league: string;
-  leagueCountry?: string;
-  leagueLogo?: string;
   dateId: string; // YYYY-MM-DD
   time: string; // HH:mm (24h EAT)
   prediction: string;
@@ -18,19 +16,39 @@ export interface MatchTip {
   confidence: number;
   status: 'pending' | 'live' | 'win' | 'lose';
   score?: string;
-  analysis?: string;
+  isFinished: boolean;
   type: TipType;
   vipCategory?: VipCategory;
+  isLocked: boolean;
+}
+
+export interface VipStarPlan {
+  id: 'weekly_150' | 'monthly_500';
+  title: string;
+  label: string;
+  durationLabel: string;
+  durationDays: number;
+  stars: number;
+  currency: 'XTR';
+  badge: string;
+  isPopular: boolean;
+  description: string;
+  perks: string[];
+}
+
+export interface TelegramUserInfo {
+  id: number;
+  username: string;
+  firstName: string;
+  lastName: string;
 }
 
 export interface DateOption {
   id: string; // YYYY-MM-DD
   dayName: string; // MON, TUE...
   dayNumber: number;
-  month: string; // DEC, JAN...
+  month: string; // JAN, FEB...
   relativeLabel: 'YESTERDAY' | 'TODAY' | 'TOMORROW' | null;
 }
 
-export type TabId = 'free' | 'vip' | 'results';
-
-export type RealtimeState = 'connecting' | 'realtime' | 'connected' | 'unconfigured' | 'schema_missing' | 'error';
+export type TabId = 'free' | 'vip' | 'results' | 'plans';

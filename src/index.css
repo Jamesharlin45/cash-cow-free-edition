@@ -2121,3 +2121,423 @@ button {
 .w-14 { width: 56px; }
 .w-16 { width: 64px; }
 .w-32 { width: 128px; }
+
+/* Blank Backend-Only Normal Browser Gate */
+.blank-backend-gate {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  background: #05070f;
+}
+
+/* 4-Tab Nav & Telegram Stars Header Pill */
+.nav-tabs-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.stars-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.24rem;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 196, 0, 0.4);
+  background: rgba(245, 196, 0, 0.12);
+  color: var(--gold);
+  transition: transform 0.15s, background-color 0.2s;
+}
+
+.stars-status-pill:hover {
+  background: rgba(245, 196, 0, 0.22);
+}
+
+.stars-status-pill.is-vip {
+  background: linear-gradient(90deg, var(--gold), #f59e0b);
+  color: #05070f;
+  border-color: rgba(254, 240, 138, 0.6);
+}
+
+.vip-unlocked-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  font-size: 0.56rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.14rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(245, 196, 0, 0.12);
+  border: 1px solid rgba(245, 196, 0, 0.32);
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+/* Reverse-Built Locked VIP Card (Cash Cow gold pulse + shimmer sweep) */
+.match-card-locked {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #0f1426 0%, #090d19 100%);
+  border: 1px solid rgba(245, 196, 0, 0.35);
+  padding: 0.9rem 0.95rem;
+}
+
+.locked-shimmer {
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(90deg, transparent, rgba(245, 196, 0, 0.09), transparent);
+  pointer-events: none;
+  animation: shimmerSweep 5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.locked-card-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.locked-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.locked-emblem-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #05070d;
+  border: 1px solid rgba(245, 196, 0, 0.55);
+  color: var(--gold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.locked-card-mid {
+  text-align: center;
+  padding: 0.2rem 0;
+}
+
+.locked-teams-blur {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  margin-bottom: 0.2rem;
+}
+
+.locked-headline {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #e2e8f0;
+  letter-spacing: 0.03em;
+}
+
+.unlock-stars-pill-btn {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 32px;
+  padding: 0 5px 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 229, 102, 0.8);
+  background: var(--gold);
+  color: #05070f;
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 16px rgba(245, 196, 0, 0.32);
+  transition: transform 0.15s, background-color 0.2s;
+}
+
+.unlock-stars-pill-btn:hover {
+  background: var(--gold-bright);
+  transform: scale(1.02);
+}
+
+.unlock-pill-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.unlock-pill-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #05070f;
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 900;
+}
+
+@keyframes shimmerSweep {
+  0% { transform: translateX(-160%) skewX(-20deg); }
+  40%, 100% { transform: translateX(260%) skewX(-20deg); }
+}
+
+@keyframes goldPulse {
+  0%, 100% {
+    border-color: rgba(30, 37, 56, 0.95);
+    box-shadow: 0 0 6px rgba(245, 196, 0, 0.12);
+  }
+  50% {
+    border-color: rgba(245, 196, 0, 0.55);
+    box-shadow: 0 0 18px rgba(245, 196, 0, 0.26);
+  }
+}
+
+@keyframes lockGlow {
+  0%, 100% { box-shadow: 0 0 4px rgba(245, 196, 0, 0.25); }
+  50% { box-shadow: 0 0 14px rgba(245, 196, 0, 0.65); }
+}
+
+.animate-vip-card-glow {
+  animation: goldPulse 3.5s ease-in-out infinite;
+}
+
+.animate-lock-glowing {
+  animation: lockGlow 2.5s ease-in-out infinite;
+}
+
+/* Telegram Stars VIP Plans View */
+.plans-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.plans-hero {
+  text-align: center;
+  padding: 0.35rem 0.25rem 0.1rem;
+}
+
+.plans-badge-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(245, 196, 0, 0.12);
+  border: 1px solid rgba(245, 196, 0, 0.3);
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+}
+
+.plans-heading {
+  margin: 0.5rem 0 0.25rem;
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.plans-sub {
+  margin: 0 auto;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  max-width: 340px;
+}
+
+.vip-active-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 16px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
+.vip-active-banner strong {
+  display: block;
+  font-size: 0.78rem;
+  color: #6ee7b7;
+}
+
+.vip-active-banner span {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.plans-feedback-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 14px;
+  background: rgba(245, 196, 0, 0.1);
+  border: 1px solid rgba(245, 196, 0, 0.35);
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #fef08a;
+}
+
+.plans-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.plan-card {
+  background: linear-gradient(180deg, #0e1324 0%, #090d19 100%);
+  border: 1px solid var(--border-default);
+  border-radius: 20px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.plan-card-popular {
+  border: 1.5px solid rgba(245, 196, 0, 0.6);
+  background: linear-gradient(180deg, #191627 0%, #0b0d19 100%);
+  box-shadow: 0 10px 30px rgba(245, 196, 0, 0.1);
+}
+
+.plan-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.plan-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.16rem 0.5rem;
+  border-radius: 6px;
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+  margin-bottom: 0.35rem;
+}
+
+.plan-tag-gold {
+  background: var(--gold);
+  color: #05070f;
+}
+
+.plan-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.plan-duration {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.plan-price-box {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.plan-price-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1;
+}
+
+.plan-currency {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 800;
+  color: var(--gold);
+  letter-spacing: 0.08em;
+}
+
+.plan-desc {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.plan-perks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+
+.plan-perks li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.72rem;
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.plan-secondary-cta {
+  width: 100%;
+  padding: 0.72rem 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(245, 196, 0, 0.42);
+  background: rgba(245, 196, 0, 0.12);
+  color: var(--gold);
+  font-size: 0.76rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  transition: background-color 0.2s, transform 0.15s;
+}
+
+.plan-secondary-cta:hover {
+  background: rgba(245, 196, 0, 0.22);
+}
+
+.plans-trust-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  padding-top: 0.2rem;
+}
